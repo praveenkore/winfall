@@ -1,7 +1,8 @@
 """Small Tk dialogs for the tray app (tkinter is in the standard library).
 
 Each dialog builds its own Tk root on the calling thread and tears it down
-before returning. Known limit: the confirm dialog takes keyboard focus while
+before returning. The tray calls them from a thread of their own, never from
+the tray menu's handler, so the menu keeps working while one is open. Known limit: the confirm dialog takes keyboard focus while
 it is open, so in drive mode the target window has to regain focus after it
 closes; a no-activate overlay is the proper fix (TODO).
 """
@@ -11,30 +12,74 @@ from __future__ import annotations
 from ..safety.killswitch import KillSwitch
 
 
-def ask_text(prompt: str) -> str | None:
-    import tkinter as tk
-    from tkinter import simpledialog
+def _front(root, widget) -> None:
+    """Raise the dialog and give `widget` the keyboard. Windows lets the tray
+    process take the foreground because the user has just clicked its menu.
+    Asked twice: the first request can land before the window is mapped."""
 
+    def grab() -> None:
+        try:
+            root.lift()
+            root.focus_force()
+            widget.focus_force()
+        except Exception:
+            pass  # the dialog was already closed
+
+    root.after(50, grab)
+    root.after(300, grab)
+
+
+def _dialog(prompt: str, entry: bool, ok_text: str, cancel_text: str) -> tuple[bool, str]:
+    """A small window of its own: no hidden parent window, which on Windows
+    leaves a dialog that cannot become active or receive keys.
+    Enter answers with the focused button (or OK from the text box); Esc cancels."""
+    import tkinter as tk
+
+    answer: list[tuple[bool, str]] = []
     root = tk.Tk()
-    root.withdraw()
+    root.title("winfall")
     root.attributes("-topmost", True)
-    try:
-        return simpledialog.askstring("winfall", prompt, parent=root)
-    finally:
+    root.resizable(False, False)
+    tk.Label(root, text=prompt, wraplength=420, justify="left", padx=16, pady=12).pack(anchor="w")
+    box = None
+    if entry:
+        box = tk.Entry(root, width=52)
+        box.pack(padx=16, fill="x")
+
+    def finish(ok: bool) -> None:
+        if not answer:
+            answer.append((ok, box.get() if (ok and box is not None) else ""))
         root.destroy()
+
+    row = tk.Frame(root, pady=12)
+    row.pack()
+    ok_button = tk.Button(row, text=ok_text, width=12, command=lambda: finish(True))
+    ok_button.pack(side="left", padx=6)
+    cancel = tk.Button(row, text=cancel_text, width=12, command=lambda: finish(False))
+    cancel.pack(side="left", padx=6)
+    for button, value in ((ok_button, True), (cancel, False)):
+        button.bind("<Return>", lambda _e, v=value: finish(v))
+    if box is not None:
+        box.bind("<Return>", lambda _e: finish(True))
+    root.bind("<Escape>", lambda _e: finish(False))
+    root.protocol("WM_DELETE_WINDOW", lambda: finish(False))
+    root.update_idletasks()  # centre on the primary screen
+    x = (root.winfo_screenwidth() - root.winfo_reqwidth()) // 2
+    y = (root.winfo_screenheight() - root.winfo_reqheight()) // 3
+    root.geometry(f"+{x}+{y}")
+    # A question about acting for real starts on "No", so Enter never says yes.
+    _front(root, box if box is not None else cancel)
+    root.mainloop()
+    return answer[0] if answer else (False, "")
+
+
+def ask_text(prompt: str) -> str | None:
+    ok, text = _dialog(prompt, entry=True, ok_text="OK", cancel_text="Cancel")
+    return text if ok else None
 
 
 def ask_yes_no(prompt: str) -> bool:
-    import tkinter as tk
-    from tkinter import messagebox
-
-    root = tk.Tk()
-    root.withdraw()
-    root.attributes("-topmost", True)
-    try:
-        return bool(messagebox.askyesno("winfall", prompt, parent=root, default="no"))
-    finally:
-        root.destroy()
+    return _dialog(prompt, entry=False, ok_text="Yes", cancel_text="No")[0]
 
 
 class TkConfirmer:

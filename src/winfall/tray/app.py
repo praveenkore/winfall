@@ -165,14 +165,16 @@ def run_tray(config: Config, live_consent: bool = False) -> int:
     from ..voice.stt import make_transcriber
     from ..win32 import ensure_dpi_aware
     from .dialogs import TkConfirmer, ask_text, ask_yes_no
+    from .toast import Toast
 
     ensure_dpi_aware()
     kill = KillSwitch(config.esc_window_s)
     confirmer = TkConfirmer(config.confirm_seconds, config.confirm_on_timeout, kill)
     icon = pystray.Icon("winfall", _icon_image(IDLE), f"winfall ({config.mode})")
+    toast = Toast()  # not icon.notify: Windows drops pystray's balloons from some Python builds
 
     def run_task(task: str) -> str:
-        agent = build_agent(config, kill, confirmer, consent_live=controller.live_consent, say=icon.notify)
+        agent = build_agent(config, kill, confirmer, consent_live=controller.live_consent, say=toast.show)
         result = agent.run(task)
         return f"{result.status}: {result.summary}" if result.summary else result.status
 
@@ -186,7 +188,7 @@ def run_tray(config: Config, live_consent: bool = False) -> int:
         recorder=Recorder(),
         transcriber=make_transcriber(config),
         run_task=run_task,
-        notify=lambda text: icon.notify(text[:250], "winfall"),
+        notify=lambda text: toast.show(text[:300]),
         on_state=on_state,
         consent=lambda mode: ask_yes_no(
             f"Switch to {mode} mode?\n\nwinfall will then act on this computer for real. "
@@ -197,18 +199,31 @@ def run_tray(config: Config, live_consent: bool = False) -> int:
     controller.live_consent = live_consent and config.mode != "dry-run"
     hotkey = SerialWorker()
 
+    def aside(job: Callable[[], None]) -> Callable[..., None]:
+        """A menu handler that runs `job` on its own thread: the dialogs it may
+        open must not run inside pystray's menu callback, where they cannot
+        get the keyboard and would freeze the icon."""
+        return lambda *_args: threading.Thread(target=job, name="winfall-dialog", daemon=True).start()
+
+    def type_a_task() -> None:
+        controller.submit_text(ask_text("What should I do?") or "")
+
+    # The modes sit in the main menu: a submenu closed before it could be
+    # clicked on the test machine.
     def mode_item(mode: str):
         return pystray.MenuItem(
-            mode,
-            lambda _icon, _item: (controller.set_mode(mode), on_state(controller.state)),
+            f"Mode: {mode}",
+            aside(lambda: (controller.set_mode(mode), on_state(controller.state))),
             checked=lambda _item: config.mode == mode,
             radio=True,
         )
 
     icon.menu = pystray.Menu(
         pystray.MenuItem(f"Hold {config.hotkey} to talk", None, enabled=False),
-        pystray.MenuItem("Type a task...", lambda _i, _m: controller.submit_text(ask_text("What should I do?") or "")),
-        pystray.MenuItem("Mode", pystray.Menu(*(mode_item(m) for m in MODES))),
+        pystray.MenuItem("Type a task...", aside(type_a_task)),
+        pystray.Menu.SEPARATOR,
+        *(mode_item(m) for m in MODES),
+        pystray.Menu.SEPARATOR,
         pystray.MenuItem("Stop (or Esc twice)", lambda _i, _m: controller.stop()),
         pystray.MenuItem("Quit", lambda _i, _m: icon.stop()),
     )
@@ -220,4 +235,5 @@ def run_tray(config: Config, live_consent: bool = False) -> int:
     finally:
         controller.stop()
         hook.stop()
+        toast.close()
     return 0

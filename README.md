@@ -85,6 +85,8 @@ Local (default): put `whisper-cli.exe` from a whisper.cpp release and a `ggml-*.
 
 Cloud: `stt = "openai"` uploads each recording to OpenAI's transcription endpoint.
 
+Use Python from python.org for voice. The Microsoft Store Python runs as an app package, and on the test machine Windows denied it the microphone (its package declares no microphone permission), so push-to-talk reported "Microphone unavailable". `winfall doctor` warns when it sees that Python.
+
 ## Safety
 
 - **Esc twice** within the window (`esc_window_s`) stops the run. A listen-only low-level keyboard hook (`WH_KEYBOARD_LL`) watches for it; the agent's own injected keys are ignored, and so is Esc auto-repeat. Held keys and buttons are released on stop.
@@ -122,7 +124,7 @@ tests/                                    offline tests
 .venv\Scripts\python -m pytest
 ```
 
-213 tests, all offline. They use fake UIA nodes, an injected `send` function in place of `SendInput`, and stubbed HTTP. No test moves the pointer, presses a key, installs a hook, opens the microphone or calls a network API, and `tests/test_no_live_input.py` checks that the live paths refuse to run under the guard.
+215 tests, all offline. They use fake UIA nodes, an injected `send` function in place of `SendInput`, and stubbed HTTP. No test moves the pointer, presses a key, installs a hook, opens the microphone or calls a network API, and `tests/test_no_live_input.py` checks that the live paths refuse to run under the guard.
 
 ## Not verified yet
 
@@ -136,10 +138,12 @@ The Claude computer-use loop was run for real in `dry-run` (`anthropic:claude-op
 
 The Esc-twice stop was run on the real keyboard hook. Synthetic presses confirmed that winfall's own tagged Esc presses are ignored, and that a single Esc, two presses 1.5 s apart, or a held Esc do not stop a run, while two quick presses do. Then two physical Esc presses stopped a simulated agent run at once (it ended within 0.01 s of the second press). `winfall run` installs the same hook in background and drive modes.
 
+The tray app was run in `dry-run` with the scripted model and used by hand: the icon, Type a task (the task ran to "done: demo finished"), Mode: background with No (it stayed in dry-run), the hotkey and Quit. Three bugs found there are fixed: the task box could not take typing, Windows dropped the tray's notifications, and the Mode submenu closed before it could be clicked.
+
 Written from documentation and Freefall's source, but never executed:
 
 - Drive mode's real `SendInput`.
-- The tray app (pystray, Tk dialogs) and microphone recording.
+- Microphone recording and push-to-talk transcription (see the Store Python limit below).
 - The OpenAI, Gemini and Ollama model calls, and both transcribers.
 
 Known limits:
@@ -150,6 +154,7 @@ Known limits:
 - Windows wholly behind an ordinary app window are not searched for password fields, and a field partly behind one is blacked out only where it shows. Overlays, tool windows and see-through windows count as covering nothing, so what is behind them is still searched.
 - Every window showing on the captured monitor is searched each step. An app that is slow to answer UI Automation slows every step while it shows: the WhatsApp desktop app took about 6 seconds on the test machine; most windows take under 0.1 seconds.
 - Each step's screenshot is of the monitor showing the window in front at that moment, and the element table is of that window. If you switch windows mid-run, the next step sends that window and its whole monitor to the model, with only password fields blacked out.
+- The tray shows its messages in its own small window at the bottom right of the screen, which never takes focus and hides after 6 seconds, not as Windows notifications: Windows accepted the Store Python's tray notifications but never showed them. Messages also go to the log (`-v`).
 - Background mode does not move the pointer or inject keys, but the app it acts on may bring its own window to the front: the WPF test window did on every Invoke, SetValue and Toggle, and Windows refused to hand the foreground back. winfall reads only the front window, so this matters if you switch windows mid-run; the action's result then notes it, and your keys go to that app until you click back.
 - Apps with no UI Automation support cannot be typed into, because their focused field cannot be read.
 - The push-to-talk hotkey is observed, not swallowed; the foreground app also receives it.

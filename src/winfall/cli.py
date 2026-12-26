@@ -70,9 +70,24 @@ def cmd_tray(args: argparse.Namespace) -> int:
     return run_tray(config, live_consent=args.yes_live)
 
 
+STORE_PYTHON_WARNING = (
+    "  warning: this is the Microsoft Store Python. Windows runs it as an app package, which on the\n"
+    "           test machine had no microphone permission (push-to-talk cannot record). For voice,\n"
+    "           install Python from python.org and recreate the venv."
+)
+
+
+def is_store_python(executable: str) -> bool:
+    """True for the Microsoft Store build of Python (or a venv made from it)."""
+    path = executable.replace("/", "\\").lower()
+    return "\\windowsapps\\" in path and "pythonsoftwarefoundation.python" in path
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     config = load_config(args.config)
     print(f"python {sys.version.split()[0]} on {sys.platform}")
+    if is_store_python(getattr(sys, "_base_executable", sys.executable)):
+        print(STORE_PYTHON_WARNING)
     for module, why in (
         ("mss", "screen capture"),
         ("PIL", "screenshots, tray icon"),

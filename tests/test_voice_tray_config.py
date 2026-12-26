@@ -159,3 +159,23 @@ def test_bad_settings_are_refused(tmp_path):
     file.write_text('api_key = "sk-oops"\n', encoding="utf-8")
     with pytest.raises(ValueError, match="unknown settings"):
         load_config(file, env={})
+
+
+# ---- the tray's own notifications ----------------------------------------------
+def test_toast_sits_in_the_bottom_right_of_the_work_area():
+    from winfall.tray.toast import place
+
+    assert place((0, 0, 1920, 1032), (380, 90)) == (1920 - 380 - 16, 1032 - 90 - 16)
+    # A second monitor to the left, and a window too big for the area, stay inside it.
+    assert place((-1280, 0, 0, 1024), (380, 90)) == (-380 - 16, 1024 - 90 - 16)
+    assert place((0, 0, 300, 80), (380, 90)) == (0, 0)
+
+
+def test_doctor_recognises_the_microsoft_store_python():
+    from winfall.cli import is_store_python
+
+    store = r"C:\Users\x\AppData\Local\Microsoft\WindowsApps\PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0\python.exe"
+    assert is_store_python(store)
+    assert is_store_python(store.replace("\\", "/"))
+    assert not is_store_python(r"C:\Users\x\AppData\Local\Programs\Python\Python313\python.exe")
+    assert not is_store_python(r"C:\Users\x\AppData\Local\Microsoft\WindowsApps\python.exe")  # the alias stub
