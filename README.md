@@ -130,13 +130,14 @@ Run on a real Windows 11 desktop (two 1920x1080 monitors at 135% scaling), read-
 
 Background mode's actions were run live on a throwaway WPF window, through the safety gate and then the backend: SetValue filled a text box, Toggle and a coordinate click ticked and unticked a check box, and an approved Invoke pressed a button (the window recorded what it received). The gate denied set_value, focus and a click on the password box, the backend refused them on its own as well, a disabled button was refused, and keys, typing and right clicks were refused as needing drive mode. The pointer did not move during any backend call.
 
+The same actions were then run on everyday apps, each opened for the test and closed after: Calculator (Invoke and a coordinate click computed 1 + 2 = 3, then pressed 7), Character Map (SetValue, Invoke Select, Toggle Advanced view, focus), Edge in a separate empty profile on a local test page (SetValue, Toggle, an approved Invoke that ran the page's script, password field denied), and a WinForms window (SetValue, Toggle, Invoke). All worked, and the pointer never moved. The element table lists only controls that can be acted on, so read-only text such as Calculator's display is left to the screenshot.
+
 The Claude computer-use loop was run for real in `dry-run` (`anthropic:claude-opus-5-6`) on the same window, maximised and in front: the model set the user name, ticked the box and pressed Send by element id, the gate flagged Send as needing confirmation, and nothing was touched.
 
 The Esc-twice stop was run on the real keyboard hook. Synthetic presses confirmed that winfall's own tagged Esc presses are ignored, and that a single Esc, two presses 1.5 s apart, or a held Esc do not stop a run, while two quick presses do. Then two physical Esc presses stopped a simulated agent run at once (it ended within 0.01 s of the second press). `winfall run` installs the same hook in background and drive modes.
 
 Written from documentation and Freefall's source, but never executed:
 
-- Background mode's actions on apps other than WPF.
 - Drive mode's real `SendInput`.
 - The tray app (pystray, Tk dialogs) and microphone recording.
 - The OpenAI, Gemini and Ollama model calls, and both transcribers.
