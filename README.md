@@ -130,12 +130,14 @@ Run on a real Windows 11 desktop (two 1920x1080 monitors at 135% scaling), read-
 
 Background mode's actions were run live on a throwaway WPF window, through the safety gate and then the backend: SetValue filled a text box, Toggle and a coordinate click ticked and unticked a check box, and an approved Invoke pressed a button (the window recorded what it received). The gate denied set_value, focus and a click on the password box, the backend refused them on its own as well, a disabled button was refused, and keys, typing and right clicks were refused as needing drive mode. The pointer did not move during any backend call.
 
+The Claude computer-use loop was run for real in `dry-run` (`anthropic:claude-opus-5-6`) on the same window, maximised and in front: the model set the user name, ticked the box and pressed Send by element id, the gate flagged Send as needing confirmation, and nothing was touched.
+
 Written from documentation and Freefall's source, but never executed:
 
 - Background mode's actions on apps other than WPF.
 - Real `SendInput`, and the real keyboard hook.
 - The tray app (pystray, Tk dialogs) and microphone recording.
-- Every live model call, including the Claude computer-use loop, and both transcribers.
+- The OpenAI, Gemini and Ollama model calls, and both transcribers.
 
 Known limits:
 
@@ -144,6 +146,7 @@ Known limits:
 - Browsers may expose their password fields to UI Automation only a moment after it is first used, so an early screenshot can miss one. The same goes for apps that do not mark the field as a password at all, and for administrator windows.
 - Windows wholly behind an ordinary app window are not searched for password fields, and a field partly behind one is blacked out only where it shows. Overlays, tool windows and see-through windows count as covering nothing, so what is behind them is still searched.
 - Every window showing on the captured monitor is searched each step. An app that is slow to answer UI Automation slows every step while it shows: the WhatsApp desktop app took about 6 seconds on the test machine; most windows take under 0.1 seconds.
+- Each step's screenshot is of the monitor showing the window in front at that moment, and the element table is of that window. If you switch windows mid-run, the next step sends that window and its whole monitor to the model, with only password fields blacked out.
 - Background mode does not move the pointer or inject keys, but the app it acts on may bring its own window to the front: the WPF test window did on every Invoke, SetValue and Toggle, and Windows refused to hand the foreground back. winfall reads only the front window, so this matters if you switch windows mid-run; the action's result then notes it, and your keys go to that app until you click back.
 - Apps with no UI Automation support cannot be typed into, because their focused field cannot be read.
 - The push-to-talk hotkey is observed, not swallowed; the foreground app also receives it.
