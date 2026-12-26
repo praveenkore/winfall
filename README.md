@@ -132,10 +132,12 @@ Background mode's actions were run live on a throwaway WPF window, through the s
 
 The Claude computer-use loop was run for real in `dry-run` (`anthropic:claude-opus-5-6`) on the same window, maximised and in front: the model set the user name, ticked the box and pressed Send by element id, the gate flagged Send as needing confirmation, and nothing was touched.
 
+The Esc-twice stop was run on the real keyboard hook. Synthetic presses confirmed that winfall's own tagged Esc presses are ignored, and that a single Esc, two presses 1.5 s apart, or a held Esc do not stop a run, while two quick presses do. Then two physical Esc presses stopped a simulated agent run at once (it ended within 0.01 s of the second press). `winfall run` installs the same hook in background and drive modes.
+
 Written from documentation and Freefall's source, but never executed:
 
 - Background mode's actions on apps other than WPF.
-- Real `SendInput`, and the real keyboard hook.
+- Drive mode's real `SendInput`.
 - The tray app (pystray, Tk dialogs) and microphone recording.
 - The OpenAI, Gemini and Ollama model calls, and both transcribers.
 
