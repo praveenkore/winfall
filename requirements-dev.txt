@@ -1,0 +1,3 @@
+# The test suite needs only pytest: it is offline, uses fakes for the desktop,
+# the models and the microphone, and sends no real input.
+pytest>=8

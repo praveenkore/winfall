@@ -1,0 +1,21 @@
+# Runtime dependencies. Install into a virtual environment inside this folder
+# (see README); nothing here needs a system-wide install.
+# Versions are the current releases on PyPI as of 2026-12-22. This tool can
+# inject input, so pin exact versions (pip freeze) once you have a set that works.
+
+# Screen capture and screenshots
+mss>=10.2
+pillow>=11
+
+# UI Automation tree and background mode (brings comtypes and pywin32)
+pywinauto>=0.6.9; sys_platform == "win32"
+
+# Tray app
+pystray>=0.19.5
+
+# Microphone for push-to-talk
+sounddevice>=0.5
+
+# Models: Claude computer use (official SDK); OpenAI, Gemini, Ollama and cloud speech over HTTP
+anthropic>=2.24
+httpx>=0.28

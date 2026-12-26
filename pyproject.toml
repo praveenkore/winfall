@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "winfall"
+version = "0.1.0"
+description = "Windows desktop-control voice agent (scaffold), modelled on Freefall"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY/*"]
+requires-python = ">=3.11"
+# The core (actions, safety gate, agent loop, dry-run) needs nothing but the
+# standard library. Everything that sees or touches the desktop is an extra.
+dependencies = []
+
+[project.optional-dependencies]
+desktop = ["mss>=10.2", "pillow>=11", "pywinauto>=0.6.9; sys_platform == 'win32'"]
+tray = ["pystray>=0.19.5", "pillow>=11"]
+voice = ["sounddevice>=0.5"]
+models = ["anthropic>=2.24", "httpx>=0.28"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+winfall = "winfall.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

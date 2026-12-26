@@ -1,0 +1,17 @@
+# Copy to winfall.toml. Every key can also be set as WINFALL_<KEY> in the environment.
+# API keys are NOT stored here: use ANTHROPIC_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY.
+
+mode = "dry-run"                 # dry-run | background | drive
+model = "fake:demo"              # anthropic:claude-opus-5-6 | openai:<model> | gemini:<model> | ollama:<model>
+max_steps = 30
+
+max_edge = 1568                  # long edge of the screenshot sent to the model
+max_elements = 150               # rows of the UI Automation table
+
+confirm_seconds = 10
+confirm_on_timeout = "deny"      # "proceed" = act when the countdown ends unless cancelled
+
+hotkey = "ctrl+alt+space"        # hold to talk
+stt = "whisper-cpp"              # or "openai" (uploads the recording)
+whisper_cli = "vendor/whisper/whisper-cli.exe"
+whisper_model = "vendor/whisper/ggml-base.en.bin"

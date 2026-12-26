@@ -1,0 +1,20 @@
+winfall includes code adapted from Freefall
+(https://github.com/walidboulanouar/freefall, commit 67d3757, MIT License,
+Copyright (c) 2026 Freefall contributors). The Freefall license text is in
+THIRD_PARTY/freefall-LICENSE.txt.
+
+Adapted files, each marked in its docstring:
+
+  src/winfall/win32.py              from src/freefall/_win32.py
+  src/winfall/safety/killswitch.py  from src/freefall/safety/killswitch.py
+  src/winfall/safety/hooks.py       from src/freefall/act/interrupt_win.py
+  src/winfall/act/drive.py          from src/freefall/act/windows.py
+  src/winfall/capture/displays.py   from src/freefall/capture/displays_win.py
+  src/winfall/capture/mapping.py    from src/freefall/act/mapping.py
+  src/winfall/keys.py               key table from src/freefall/act/windows.py
+
+Design taken from Freefall without copying code: the line-command grammar and
+planner prompt (brain/prompt.py, commands.py), the numbered element table
+(elements.py), the safety gate's rule order (safety/gate.py), and the Windows
+client's handling of password fields, background actions and paced typing
+(clients/windows/README.md, issue #63).
