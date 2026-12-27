@@ -87,6 +87,8 @@ Cloud: `stt = "openai"` uploads each recording to OpenAI's transcription endpoin
 
 Use Python from python.org for voice. The Microsoft Store Python runs as an app package, and on the test machine Windows denied it the microphone (its package declares no microphone permission), so push-to-talk reported "Microphone unavailable". `winfall doctor` warns when it sees that Python.
 
+Push-to-talk was run for real on Python 3.13.14 from python.org with whisper.cpp build b5907 and `ggml-base.en.bin`: holding the hotkey and speaking produced the spoken words as the task ("Hello, how are you?"), and a synthetic sentence was transcribed exactly in 2.4 s.
+
 ## Safety
 
 - **Esc twice** within the window (`esc_window_s`) stops the run. A listen-only low-level keyboard hook (`WH_KEYBOARD_LL`) watches for it; the agent's own injected keys are ignored, and so is Esc auto-repeat. Held keys and buttons are released on stop.
@@ -124,7 +126,7 @@ tests/                                    offline tests
 .venv\Scripts\python -m pytest
 ```
 
-215 tests, all offline. They use fake UIA nodes, an injected `send` function in place of `SendInput`, and stubbed HTTP. No test moves the pointer, presses a key, installs a hook, opens the microphone or calls a network API, and `tests/test_no_live_input.py` checks that the live paths refuse to run under the guard.
+216 tests, all offline. They use fake UIA nodes, an injected `send` function in place of `SendInput`, and stubbed HTTP. No test moves the pointer, presses a key, installs a hook, opens the microphone or calls a network API, and `tests/test_no_live_input.py` checks that the live paths refuse to run under the guard.
 
 ## Not verified yet
 
@@ -138,13 +140,14 @@ The Claude computer-use loop was run for real in `dry-run` (`anthropic:claude-op
 
 The Esc-twice stop was run on the real keyboard hook. Synthetic presses confirmed that winfall's own tagged Esc presses are ignored, and that a single Esc, two presses 1.5 s apart, or a held Esc do not stop a run, while two quick presses do. Then two physical Esc presses stopped a simulated agent run at once (it ended within 0.01 s of the second press). `winfall run` installs the same hook in background and drive modes.
 
+Drive mode's real `SendInput` was run in Windows Sandbox (125% scaling) against a WinForms test window: clicks landed on the exact target pixel and focused a text box, ticked a check box and pressed a button; typed text arrived; Tab and Space moved focus and unticked the box; the hook saw all 20 of winfall's key-downs, tagged as its own, so its Esc presses did not stop it; and the kill switch cut a 5 s Shift hold short after 0.51 s and released Shift. Ctrl+A did nothing there because a single-line WinForms text box does not implement it.
+
 The tray app was run in `dry-run` with the scripted model and used by hand: the icon, Type a task (the task ran to "done: demo finished"), Mode: background with No (it stayed in dry-run), the hotkey and Quit. Three bugs found there are fixed: the task box could not take typing, Windows dropped the tray's notifications, and the Mode submenu closed before it could be clicked.
 
 Written from documentation and Freefall's source, but never executed:
 
-- Drive mode's real `SendInput`.
-- Microphone recording and push-to-talk transcription (see the Store Python limit below).
-- The OpenAI, Gemini and Ollama model calls, and both transcribers.
+- Drive mode driven by a real model, end to end.
+- The OpenAI, Gemini and Ollama model calls, and OpenAI's cloud transcription.
 
 Known limits:
 
@@ -162,7 +165,7 @@ Known limits:
 - Nothing detects you taking over the mouse mid-run, other than Esc twice.
 - The risky-action list is English keywords.
 
-Start in `dry-run`, then `background`, and try `drive` first in a virtual machine.
+Start in `dry-run`, then `background`, and try `drive` first in Windows Sandbox or a virtual machine.
 
 ## Credits
 

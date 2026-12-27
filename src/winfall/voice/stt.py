@@ -50,8 +50,11 @@ class WhisperCpp:
         with tempfile.TemporaryDirectory(prefix="winfall-") as tmp:
             wav_path = str(Path(tmp) / "speech.wav")
             Path(wav_path).write_bytes(wav)
+            # Absolute paths: CreateProcess does not resolve a relative path
+            # written with forward slashes, such as the default
+            # vendor/whisper/whisper-cli.exe (seen live: WinError 2).
             done = self._run(
-                whisper_command(self.cli, self.model, wav_path),
+                whisper_command(str(Path(self.cli).resolve()), str(Path(self.model).resolve()), wav_path),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

@@ -1,4 +1,5 @@
 import io
+import os
 import subprocess
 import wave
 
@@ -179,3 +180,22 @@ def test_doctor_recognises_the_microsoft_store_python():
     assert is_store_python(store.replace("\\", "/"))
     assert not is_store_python(r"C:\Users\x\AppData\Local\Programs\Python\Python313\python.exe")
     assert not is_store_python(r"C:\Users\x\AppData\Local\Microsoft\WindowsApps\python.exe")  # the alias stub
+
+
+def test_whisper_is_started_by_absolute_path(tmp_path, monkeypatch):
+    # CreateProcess cannot start "vendor/whisper/whisper-cli.exe" (the default),
+    # so a relative path from the config is resolved before launching.
+    (tmp_path / "vendor" / "whisper").mkdir(parents=True)
+    (tmp_path / "vendor" / "whisper" / "whisper-cli.exe").write_bytes(b"")
+    (tmp_path / "vendor" / "whisper" / "ggml-base.en.bin").write_bytes(b"")
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    def run(cmd, **kwargs):
+        seen.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="hello\n", stderr="")
+
+    WhisperCpp("vendor/whisper/whisper-cli.exe", "vendor/whisper/ggml-base.en.bin", run).transcribe(SPEECH)
+    cli, model = seen[0][0], seen[0][2]
+    assert os.path.isabs(cli) and os.path.isabs(model)
+    assert cli.endswith(os.path.join("vendor", "whisper", "whisper-cli.exe"))
